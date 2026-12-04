@@ -4,43 +4,42 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 
-from sqlalchemy import (CheckConstraint, DateTime, ForeignKey, Integer,
-                        Numeric, func)
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
 
 
-class Order(Base):
-    """Represents an order placed by a customer.
+class OrderStatus(StrEnum):
+    """Define the possible statuses of an order."""
 
-    Stores its creation date and financial totals.
-    The discount field represents a monetary amount.
+    PENDING = "pending"
+    PAID = "paid"
+    CANCELLED = "cancelled"
+
+
+class Order(Base):
+    """Represent an order placed by a customer.
+
+    Stores the order's total, status, creation date, and payment date.
     """
 
     __tablename__ = "orders"
 
     __table_args__ = (
         CheckConstraint(
-            "subtotal >= 0",
-            name="ck_orders_subtotal_nonnegative",
-        ),
-        CheckConstraint(
-            "discount >= 0",
-            name="ck_orders_discount_nonnegative",
-        ),
-        CheckConstraint(
             "total >= 0",
             name="ck_orders_total_nonnegative",
-        ),
-        CheckConstraint(
-            "discount <= subtotal",
-            name="ck_orders_discount_not_exceed_subtotal",
-        ),
-        CheckConstraint(
-            "total = subtotal - discount",
-            name="ck_orders_total_matches_subtotal_minus_discount",
         ),
     )
 
@@ -53,20 +52,23 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
     )
-    subtotal: Mapped[Decimal] = mapped_column(
-        Numeric(10, 2),
-        nullable=False,
-        default=Decimal("0.00"),
-    )
-    discount: Mapped[Decimal] = mapped_column(
-        Numeric(10, 2),
-        nullable=False,
-        default=Decimal("0.00"),
-    )
     total: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),
         nullable=False,
-        default=Decimal("0.00"),
+    )
+    status: Mapped[OrderStatus] = mapped_column(
+        Enum(
+            OrderStatus,
+            name="order_status",
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        ),
+        nullable=False,
+        default=OrderStatus.PENDING,
+        server_default=OrderStatus.PENDING.value,
+    )
+    paid_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
     )
 
     customer: Mapped["Customer"] = relationship(back_populates="orders")
