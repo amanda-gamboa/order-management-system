@@ -6,15 +6,8 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import (
-    CheckConstraint,
-    DateTime,
-    Enum,
-    ForeignKey,
-    Integer,
-    Numeric,
-    func,
-)
+from sqlalchemy import (CheckConstraint, DateTime, Enum, ForeignKey, Integer,
+                        Numeric, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
