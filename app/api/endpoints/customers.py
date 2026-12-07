@@ -36,6 +36,7 @@ def create_customer_endpoint(
     Raises:
         HTTPException: 409 if the customer data conflicts with an existing database record.
     """
+
     try:
         return create_customer(session, customer)
     except IntegrityError as exc:
@@ -70,6 +71,7 @@ def create_customers_endpoint(
         HTTPException: 400 if the customer list is empty.
         HTTPException: 409 if the customer data conflicts with an existing database record.
     """
+
     try:
         return create_customers(session, customers)
     except ValueError as exc:
