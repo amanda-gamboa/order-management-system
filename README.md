@@ -115,9 +115,9 @@ The model includes:
 - Unique identifier.
 - Customer reference.
 - Creation timestamp.
-- Subtotal.
-- Discount.
-- Total.
+- Price total.
+- Order status.
+- Payment timestamp.
 
 Each order references a customer through a foreign key. Database constraints enforce valid monetary values and the relationship between subtotal, discount, and total.
 
