@@ -12,6 +12,8 @@ SQLAlchemy ORM models define the database structure, while relational constraint
 
 Alembic manages database schema changes through version-controlled migrations.
 
+Application-specific exceptions handle business rule violations and are translated into appropriate HTTP responses by a centralized exception handler.
+
 The API is currently under development.
 
 ## Technologies
@@ -59,12 +61,12 @@ The application follows a layered architecture that separates responsibilities a
 
 - **API Endpoints:** Define HTTP routes and handle incoming requests.
 - **Dependencies:** Provide shared dependencies, including database sessions.
-- **Core:** Contains application configuration and database connection setup.
+- **Core:** Contains application configuration, database connection setup, and application-specific exceptions.
 - **Models:** Define the database structure using SQLAlchemy ORM models.
 - **Repositories:** Handle database access and persistence operations.
 - **Schemas:** Validate request data and define response structures using Pydantic.
 - **Services:** Coordinate business logic and data access.
-- **Main Application:** Initializes the FastAPI application and registers its routers.
+- **Main Application:** Initializes the application, registers its routers, and configures centralized exception handling.
 - **Product Types:** Defines the supported product types.
 - **Unit Tests:** Test individual components in isolation.
 - **Integration Tests:** Verify interactions between application components and the database.
@@ -73,6 +75,28 @@ The application follows a layered architecture that separates responsibilities a
 - **Database Initialization:** Contains the MySQL initialization script used to create the dedicated testing database and grant the required permissions.
 
 This separation of responsibilities makes the application easier to maintain and extend.
+
+### Exception Handling
+
+The application defines custom exceptions in `app/core/exceptions.py` to represent business rule violations.
+
+These exceptions share a common `ApplicationError` base class and cover the following situations:
+
+- **CustomerNotFoundError:** Raised when one or more customers do not exist.
+- **CustomerInactiveError:** Raised when one or more customers exist but are inactive.
+- **ProductNotFoundError:** Raised when one or more products do not exist.
+- **ProductInactiveError:** Raised when one or more products exist but are inactive.
+- **DuplicateOrderProductError:** Raised when the same product appears more than once within an order.
+
+A centralized exception handler in the main application translates these exceptions into HTTP responses:
+
+| Exception | HTTP Status |
+|---|---|
+| `CustomerNotFoundError` | `404 Not Found` |
+| `ProductNotFoundError` | `404 Not Found` |
+| `CustomerInactiveError` | `409 Conflict` |
+| `ProductInactiveError` | `409 Conflict` |
+| `DuplicateOrderProductError` | `422 Unprocessable Content` |
 
 ## Database Design
 
@@ -115,11 +139,21 @@ The model includes:
 - Unique identifier.
 - Customer reference.
 - Creation timestamp.
-- Price total.
+- Total price.
 - Order status.
 - Payment timestamp.
 
-Each order references a customer through a foreign key. Database constraints enforce valid monetary values and the relationship between subtotal, discount, and total.
+Each order references a customer through a foreign key.
+
+Orders have three possible statuses:
+
+- **Pending:** Initial status assigned when an order is created.
+- **Paid:** Indicates that the order has been paid.
+- **Cancelled:** Indicates that the order has been cancelled.
+
+The payment timestamp is nullable and is reserved for recording when an order is paid.
+
+A database constraint prevents negative order totals.
 
 ### OrderProduct
 
@@ -130,9 +164,11 @@ The model includes:
 - Order reference.
 - Product reference.
 - Quantity.
-- Unit price at the time of purchase.
+- Unit price at the time the order was created.
 
 The combination of order and product identifiers forms a composite primary key, ensuring that each product appears at most once within an order.
+
+The unit price is stored independently of the current product price, preserving the price at the time the order was created.
 
 Database constraints prevent invalid quantities and negative unit prices.
 
@@ -221,7 +257,7 @@ After creating the MySQL database and configuring the connection, run the follow
 alembic upgrade head
 ```
 
-This applies all pending migrations and brings the database schema up to the latest revision.
+This applies all pending migrations and brings the database schema to the latest revision.
 
 Alembic creates the tables and tracks the applied migration versions in the `alembic_version` table.
 
@@ -289,7 +325,7 @@ MySQL initialization scripts are executed only when the database data directory 
 
 ## API Endpoints
 
-The API currently supports customer and product creation, including bulk creation.
+The API currently supports both individual and bulk customer, product, and order creation.
 
 ### Customers
 
@@ -349,7 +385,70 @@ Pydantic validates each product in the request. The service and repository layer
 
 Empty bulk creation requests are rejected.
 
-**Additional operations will be documented as they are implemented.**
+### Orders
+
+#### Create an Order
+
+Creates a new order for an existing active customer.
+
+- **Method:** `POST`
+- **Endpoint:** `/orders/`
+- **Request Schema:** `OrderCreate`
+- **Success Status:** `201 Created`
+- **Response Schema:** `OrderResponse`
+
+The request includes a customer identifier and a list of products with their respective IDs and quantities.
+
+Before creating the order, the service layer validates that:
+
+- No product appears more than once within the order.
+- The customer exists and is active.
+- All requested products exist and are active.
+
+The order total is calculated using the current product prices retrieved from the database. The unit price of each product is stored in the corresponding order product record, preserving the price at the time the order was created.
+
+New orders are created with a default `pending` status.
+
+The response includes the generated order identifier, associated products, quantities, recorded unit prices, calculated total, creation timestamp, and current status.
+
+**Error Responses:**
+
+| HTTP Status | Description |
+|---|---|
+| `404 Not Found` | Customer or product does not exist. |
+| `409 Conflict` | Customer or product is inactive. |
+| `422 Unprocessable Content` | Duplicate products within the order. |
+
+#### Create Multiple Orders
+
+Creates multiple orders in a single request.
+
+- **Method:** `POST`
+- **Endpoint:** `/orders/bulk`
+- **Request Body:** A list of `OrderCreate` objects
+- **Success Status:** `201 Created`
+- **Response Schema:** A list of `OrderResponse` objects
+
+The service layer validates all customers and products involved in the submitted orders, checking that they exist and are active.
+
+It also detects duplicate products within individual orders. The same product can appear in different orders, but it cannot appear more than once within the same order.
+
+Product identifiers and customer identifiers are collected and validated in batches to avoid unnecessary repeated database queries.
+
+Each order total is calculated using the current product prices retrieved from the database, and the corresponding unit prices are stored in the order product records.
+
+All orders are persisted together within a single database transaction. If an operation fails, the transaction is rolled back.
+
+Empty bulk creation requests are rejected.
+
+**Error Responses:**
+
+| HTTP Status | Description |
+|---|---|
+| `400 Bad Request` | The order list is empty. |
+| `404 Not Found` | One or more customers or products do not exist. |
+| `409 Conflict` | One or more customers or products are inactive. |
+| `422 Unprocessable Content` | Duplicate products within one or more orders. |
 
 ## Testing
 
@@ -367,6 +466,8 @@ The test suite currently covers customer and product schema validation, service 
 - Duplicate email handling.
 - Empty bulk creation requests.
 - Database persistence and data integrity.
+
+Unit and integration tests for order creation have not yet been implemented.
 
 Integration tests use a dedicated test database to verify database operations without affecting the application database.
 
@@ -410,6 +511,8 @@ The project is under active development.
 - SQLAlchemy database models and relational constraints.
 - Database connection and environment configuration.
 - Database schema migrations using Alembic.
+- Centralized application exception handling.
+- Custom exceptions for business rule validation during customer, product, and order creation.
 - Pydantic request and response schemas for customer creation.
 - Customer creation endpoint.
 - Bulk customer creation endpoint.
@@ -417,16 +520,21 @@ The project is under active development.
 - Product creation endpoint.
 - Bulk product creation endpoint.
 - Product type normalization and validation.
-- Unit and integration tests for customer and product creation operations.
+- Pydantic request and response schemas for order creation.
+- Individual order creation endpoint.
+- Bulk order creation endpoint.
+- Order and product validation, including duplicate product detection.
+- Order total calculation and historical unit price preservation.
 - Dockerfile and Docker Compose configuration.
 - MySQL container with persistent data storage.
 - Dedicated testing database initialization.
 - Dockerized test execution.
+- Unit and integration tests for customer and product creation operations.
 
 ### Planned
 
+- Unit and integration tests for order creation.
+- Payment confirmation and order status management.
 - Customer retrieval and update operations.
-- Customer activation and deactivation.
 - Product retrieval and update operations.
-- Product activation and deactivation.
-- Order management endpoints.
+- Order retrieval and update operations.

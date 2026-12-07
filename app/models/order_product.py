@@ -14,9 +14,9 @@ class OrderProduct(Base):
     """Represents a product line within an order.
 
     Acts as an association table between Order and Product,
-    recording the purchased quantity and the unit price at the time
-    of purchase. The composite primary key ensures that each product
-    appears at most once within an order.
+    recording the ordered quantity and the unit price at the time
+    the order was created. The composite primary key ensures that
+    each product appears at most once within an order.
     """
 
     __tablename__ = "order_products"

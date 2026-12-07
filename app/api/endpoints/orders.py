@@ -23,7 +23,7 @@ router = APIRouter(
         status.HTTP_409_CONFLICT: {
             "description": "Customer or product inactive",
         },
-        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
             "description": "Duplicate products in the order",
         },
     },
@@ -61,7 +61,7 @@ def create_order_endpoint(session: SessionDep, order: OrderCreate) -> OrderRespo
         status.HTTP_409_CONFLICT: {
             "description": "One or more customers or products inactive",
         },
-        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
             "description": "Duplicate products within one or more orders",
         },
     },
