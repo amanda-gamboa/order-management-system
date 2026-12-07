@@ -7,7 +7,7 @@ from app.models.customer import Customer
 
 
 def add_customers(session: Session, customers: list[Customer]) -> list[Customer]:
-    """Add multiple customers to the SQLAlchemy session.
+    """Add customers to the SQLAlchemy session and flush changes to the database.
 
     Args:
         session: SQLAlchemy session to which the customers are added.
@@ -18,6 +18,8 @@ def add_customers(session: Session, customers: list[Customer]) -> list[Customer]
     """
 
     session.add_all(customers)
+    session.flush()
+
     return customers
 
 

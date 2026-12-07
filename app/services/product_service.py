@@ -21,18 +21,15 @@ def create_product(session: Session, product: ProductCreate) -> Product:
         The newly created product, with database-generated fields populated.
     """
 
-    product_model = Product(**product.model_dump())
+    created_product = Product(**product.model_dump())
 
     # The product is wrapped in a list to meet the repository's input requirements.
-    added_products = add_products(session, [product_model])
+    created_product = add_products(session, [created_product])[0]
 
-    session.flush()
-    return added_products[0]
+    return created_product
 
 
-def create_products(
-    session: Session, products: list[ProductCreate]
-) -> list[Product]:
+def create_products(session: Session, products: list[ProductCreate]) -> list[Product]:
     """Create multiple products.
 
     Convert validated product data into Product models and coordinate
@@ -52,7 +49,7 @@ def create_products(
     if not products:
         raise ValueError("Product list is empty")
 
-    product_models = [Product(**product.model_dump()) for product in products]
-    added_products = add_products(session, product_models)
-    session.flush()
-    return added_products
+    created_products = [Product(**product.model_dump()) for product in products]
+    created_products = add_products(session, created_products)
+
+    return created_products

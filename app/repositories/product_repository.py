@@ -7,7 +7,7 @@ from app.models.product import Product
 
 
 def add_products(session: Session, products: list[Product]) -> list[Product]:
-    """Add multiple products to the SQLAlchemy session.
+    """Add products to the SQLAlchemy session and flush changes to the database.
 
     Args:
         session: SQLAlchemy session to which the products are added.
@@ -18,6 +18,8 @@ def add_products(session: Session, products: list[Product]) -> list[Product]:
     """
 
     session.add_all(products)
+    session.flush()
+
     return products
 
 
