@@ -68,15 +68,16 @@ def create_order(session: Session, order: OrderCreate) -> Order:
     db_products = get_products_by_id(session, product_ids)
     if len(db_products) != len(product_ids):
         if not db_products:
-            raise ProductNotFoundError("None of the products exist")
+            raise ProductNotFoundError("None of the products exist.")
 
         db_product_ids = {db_product.id for db_product in db_products}
-        missing_products = set(product_ids) - db_product_ids
+        missing_products = sorted(set(product_ids) - db_product_ids)
         raise ProductNotFoundError(f"Missing products: {missing_products}")
 
-    inactive_products = [
+    inactive_products = sorted(
         db_product.id for db_product in db_products if not db_product.is_active
-    ]
+    )
+
     if inactive_products:
         raise ProductInactiveError(f"Inactive products: {inactive_products}")
 
@@ -166,28 +167,42 @@ def create_orders(session: Session, orders: list[OrderCreate]) -> list[Order]:
             raise CustomerNotFoundError("None of the customers exist.")
 
         db_customer_ids = {db_customer.id for db_customer in db_customers}
-        missing_customers = set(unique_customer_ids) - db_customer_ids
+        missing_customer_ids = set(unique_customer_ids) - db_customer_ids
 
         missing_customers_with_orders = []
-        for missing_customer in missing_customers:
+        for missing_customer_id in missing_customer_ids:
             missing_customer_orders = [
                 f"order #{i+1}"
                 for i, order in enumerate(orders)
-                if order.customer_id == missing_customer
+                if order.customer_id == missing_customer_id
             ]
             missing_customers_with_orders.append(
-                {missing_customer: missing_customer_orders}
+                {missing_customer_id: missing_customer_orders}
             )
 
         raise CustomerNotFoundError(
             f"Missing customers: {missing_customers_with_orders}"
         )
 
-    inactive_customers = [
+    inactive_customer_ids = {
         db_customer.id for db_customer in db_customers if not db_customer.is_active
-    ]
-    if inactive_customers:
-        raise CustomerInactiveError(f"Inactive customers: {inactive_customers}")
+    }
+
+    if inactive_customer_ids:
+        inactive_customers_with_orders = []
+        for inactive_customer_id in inactive_customer_ids:
+            inactive_customer_orders = [
+                f"order #{i+1}"
+                for i, order in enumerate(orders)
+                if order.customer_id == inactive_customer_id
+            ]
+
+            inactive_customers_with_orders.append(
+                {inactive_customer_id: inactive_customer_orders}
+            )
+        raise CustomerInactiveError(
+            f"Inactive customers: {inactive_customers_with_orders}"
+        )
 
     # Product validation
     unique_product_ids = list(
@@ -206,7 +221,7 @@ def create_orders(session: Session, orders: list[OrderCreate]) -> list[Order]:
         missing_products_by_order = []
         for i, order in enumerate(orders):
             product_ids = {product.product_id for product in order.products}
-            missing_products = product_ids & missing_product_ids
+            missing_products = sorted(product_ids & missing_product_ids)
 
             if missing_products:
                 missing_products_by_order.append({f"order #{i+1}": missing_products})
@@ -220,7 +235,7 @@ def create_orders(session: Session, orders: list[OrderCreate]) -> list[Order]:
         inactive_products_by_order = []
         for i, order in enumerate(orders):
             product_ids = {product.product_id for product in order.products}
-            inactive_products = product_ids & inactive_product_ids
+            inactive_products = sorted(product_ids & inactive_product_ids)
 
             if inactive_products:
                 inactive_products_by_order.append({f"order #{i+1}": inactive_products})
