@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 
 from app.schemas.customer import CustomerCreate
+from app.schemas.order import OrderCreate, OrderProductCreate
 from app.schemas.product import ProductCreate
 
 # CUSTOMER
@@ -47,7 +48,7 @@ def valid_customers() -> list[CustomerCreate]:
             last_name="López",
             email="sofia.lopez@example.com",
             phone=None,
-            is_active=True,
+            is_active=False,
         ),
     ]
 
@@ -112,4 +113,63 @@ def product_mandatory_data() -> dict[str, str | Decimal]:
         "name": "Python Programming Course",
         "product_type": "course",
         "price": Decimal("49.99"),
+    }
+
+
+# ORDER
+
+
+@pytest.fixture
+def valid_order() -> OrderCreate:
+    """Provide a valid order creation schema."""
+
+    return OrderCreate(
+        customer_id=1,
+        products=[
+            OrderProductCreate(product_id=1, quantity=2),
+            OrderProductCreate(product_id=2, quantity=1),
+        ],
+    )
+
+
+@pytest.fixture
+def valid_orders() -> list[OrderCreate]:
+    """Provide multiple valid order creation schemas."""
+
+    return [
+        OrderCreate(
+            customer_id=1,
+            products=[
+                OrderProductCreate(product_id=1, quantity=2),
+                OrderProductCreate(product_id=2, quantity=1),
+            ],
+        ),
+        OrderCreate(
+            customer_id=2,
+            products=[
+                OrderProductCreate(product_id=1, quantity=1),
+            ],
+        ),
+    ]
+
+
+@pytest.fixture
+def order_product_mandatory_data() -> dict[str, int]:
+    """Provide the mandatory fields for order product creation."""
+
+    return {
+        "product_id": 1,
+        "quantity": 2,
+    }
+
+
+@pytest.fixture
+def order_mandatory_data(
+    order_product_mandatory_data: dict[str, int],
+) -> dict[str, int | list[dict[str, int]]]:
+    """Provide the mandatory fields for order creation."""
+
+    return {
+        "customer_id": 1,
+        "products": [order_product_mandatory_data],
     }
