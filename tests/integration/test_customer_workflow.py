@@ -30,7 +30,7 @@ INVALID_DATA_IDS = [
 
 def test_create_customer_with_valid_data(
     client: TestClient, valid_customer: CustomerCreate
-):
+) -> None:
     """Verify successful customer creation."""
 
     payload = valid_customer.model_dump(mode="json")
@@ -70,7 +70,7 @@ def test_create_customer_rejects_invalid_data(
     valid_customer: CustomerCreate,
     field: str,
     value: str | int | None,
-):
+) -> None:
     """Verify rejection of invalid customer data."""
 
     payload = valid_customer.model_dump(mode="json")
@@ -84,7 +84,7 @@ def test_create_customer_rejects_invalid_data(
 def test_create_customer_rejects_duplicate_email(
     client: TestClient,
     valid_customer: CustomerCreate,
-):
+) -> None:
     """Verify customer creation with an existing email."""
 
     existing_customer = Customer(**valid_customer.model_dump())
@@ -112,7 +112,7 @@ def test_create_customer_rejects_duplicate_email(
 
 def test_create_customers_with_valid_data(
     client: TestClient, valid_customers: list[CustomerCreate]
-):
+) -> None:
     """Verify successful creation of multiple customers."""
 
     payload = [customer.model_dump(mode="json") for customer in valid_customers]
@@ -163,7 +163,7 @@ def test_create_customers_rejects_invalid_data(
     valid_customers: list[CustomerCreate],
     field: str,
     value: str | int | None,
-):
+) -> None:
     """Verify rejection of invalid customer data."""
 
     payload = [customer.model_dump(mode="json") for customer in valid_customers]
@@ -178,7 +178,7 @@ def test_create_customers_rejects_duplicate_email(
     client: TestClient,
     valid_customer: CustomerCreate,
     valid_customers: list[CustomerCreate],
-):
+) -> None:
     """Verify bulk customer creation with an existing email."""
 
     existing_customer = Customer(**valid_customer.model_dump())
@@ -202,7 +202,7 @@ def test_create_customers_rejects_duplicate_email(
         assert customer_count == 1
 
 
-def test_create_customers_rejects_empty_list(client: TestClient):
+def test_create_customers_rejects_empty_list(client: TestClient) -> None:
     """Verify bulk customer creation rejects an empty list."""
 
     response = client.post("/customers/bulk", json=[])

@@ -13,7 +13,7 @@ from app.schemas.product import ProductCreate, ProductResponse
 # ------------- ProductCreate ----------------
 
 
-def test_product_create_with_valid_data(valid_product: ProductCreate):
+def test_product_create_with_valid_data(valid_product: ProductCreate) -> None:
     """Verify ProductCreate accepts valid product data."""
 
     assert isinstance(valid_product, ProductCreate)
@@ -25,7 +25,7 @@ def test_product_create_with_valid_data(valid_product: ProductCreate):
 
 def test_product_create_without_optional_active_status(
     product_mandatory_data: dict[str, str | Decimal],
-):
+) -> None:
     """Verify active status field uses its default value when omitted."""
 
     product = ProductCreate.model_validate(product_mandatory_data)
@@ -35,13 +35,11 @@ def test_product_create_without_optional_active_status(
 
 def test_product_create_strips_whitespace_from_name(
     product_mandatory_data: dict[str, str | Decimal],
-):
+) -> None:
     """Verify leading and trailing whitespace is stripped from name."""
 
-    data = product_mandatory_data.copy()
-    data["name"] = "  Python Programming Course  "
-
-    product = ProductCreate.model_validate(data)
+    product_mandatory_data["name"] = "  Python Programming Course  "
+    product = ProductCreate.model_validate(product_mandatory_data)
 
     assert product.name == "Python Programming Course"
 
@@ -63,14 +61,13 @@ def test_product_create_strips_whitespace_from_name(
 )
 def test_product_create_rejects_blank_name_and_type(
     product_mandatory_data: dict[str, str | Decimal], field: str, value: str
-):
+) -> None:
     """Verify blank product names and types are rejected."""
 
-    data = product_mandatory_data.copy()
-    data[field] = value
+    product_mandatory_data[field] = value
 
     with pytest.raises(ValidationError):
-        ProductCreate.model_validate(data)
+        ProductCreate.model_validate(product_mandatory_data)
 
 
 @pytest.mark.parametrize(
@@ -90,26 +87,24 @@ def test_product_create_normalizes_product_types(
     product_mandatory_data: dict[str, str | Decimal],
     value: str,
     expected_type: ProductType,
-):
+) -> None:
     """Verify product types are properly normalized."""
 
-    data = product_mandatory_data.copy()
-    data["product_type"] = value
+    product_mandatory_data["product_type"] = value
 
-    product = ProductCreate.model_validate(data)
+    product = ProductCreate.model_validate(product_mandatory_data)
     assert product.product_type is expected_type
 
 
 def test_product_create_rejects_negative_price(
     product_mandatory_data: dict[str, str | Decimal],
-):
+) -> None:
     """Verify negative product price is rejected."""
 
-    data = product_mandatory_data.copy()
-    data["price"] = -15
+    product_mandatory_data["price"] = -15
 
     with pytest.raises(ValidationError):
-        ProductCreate.model_validate(data)
+        ProductCreate.model_validate(product_mandatory_data)
 
 
 # ------------- ProductResponse ----------------
@@ -117,7 +112,7 @@ def test_product_create_rejects_negative_price(
 
 def test_product_response_with_valid_data(
     product_mandatory_data: dict[str, str | Decimal],
-):
+) -> None:
     """Verify ProductResponse accepts valid product data."""
 
     created_product = Product(
@@ -138,7 +133,9 @@ def test_product_response_with_valid_data(
     assert product_response.is_active == created_product.is_active
 
 
-def test_product_response_without_id(product_mandatory_data: dict[str, str | Decimal]):
+def test_product_response_without_id(
+    product_mandatory_data: dict[str, str | Decimal],
+) -> None:
     """Verify ProductResponse rejects a product without an ID."""
 
     created_product = Product(

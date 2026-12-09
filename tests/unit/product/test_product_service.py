@@ -15,7 +15,7 @@ def test_create_product_with_valid_schema(
     session: Mock,
     mock_add_products: Mock,
     valid_product: ProductCreate,
-):
+) -> None:
     """Verify successful product creation with valid input data."""
 
     created_product = create_product(session, valid_product)
@@ -51,7 +51,7 @@ def test_create_products_with_valid_schemas(
     session: Mock,
     mock_add_products: Mock,
     valid_products: list[ProductCreate],
-):
+) -> None:
     """Verify successful bulk product creation with valid input data."""
 
     created_products = create_products(session, valid_products)
@@ -80,7 +80,7 @@ def test_create_products_with_valid_schemas(
         assert created_product.is_active == valid_product.is_active
 
 
-def test_create_products_with_empty_list(session: Mock):
+def test_create_products_with_empty_list(session: Mock) -> None:
     """Verify that an empty product list raises ValueError."""
 
     with pytest.raises(ValueError, match="Product list is empty"):

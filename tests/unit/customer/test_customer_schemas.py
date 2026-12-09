@@ -11,7 +11,7 @@ from app.schemas.customer import CustomerCreate, CustomerResponse
 # ------------- CustomerCreate ----------------
 
 
-def test_customer_create_with_valid_data(valid_customer: CustomerCreate):
+def test_customer_create_with_valid_data(valid_customer: CustomerCreate) -> None:
     """Verify CustomerCreate accepts valid customer data."""
 
     assert isinstance(valid_customer, CustomerCreate)
@@ -28,7 +28,7 @@ def test_customer_create_with_valid_data(valid_customer: CustomerCreate):
 
 def test_customer_create_without_optional_fields(
     customer_mandatory_data: dict[str, str],
-):
+) -> None:
     """Verify optional fields use their default values when omitted."""
 
     customer = CustomerCreate.model_validate(customer_mandatory_data)
@@ -39,14 +39,13 @@ def test_customer_create_without_optional_fields(
 
 def test_customer_create_strips_whitespace_from_names(
     customer_mandatory_data: dict[str, str],
-):
+) -> None:
     """Verify leading and trailing whitespace is stripped from names."""
 
-    data = customer_mandatory_data.copy()
-    data["first_name"] = "  Laura  "
-    data["last_name"] = "  Martínez  "
+    customer_mandatory_data["first_name"] = "  Laura  "
+    customer_mandatory_data["last_name"] = "  Martínez  "
 
-    customer = CustomerCreate.model_validate(data)
+    customer = CustomerCreate.model_validate(customer_mandatory_data)
 
     assert customer.first_name == "Laura"
     assert customer.last_name == "Martínez"
@@ -69,19 +68,18 @@ def test_customer_create_strips_whitespace_from_names(
 )
 def test_customer_create_rejects_blank_names(
     customer_mandatory_data: dict[str, str], field: str, value: str
-):
+) -> None:
     """Verify blank first and last names are rejected."""
 
-    data = customer_mandatory_data.copy()
-    data[field] = value
+    customer_mandatory_data[field] = value
 
     with pytest.raises(ValidationError):
-        CustomerCreate.model_validate(data)
+        CustomerCreate.model_validate(customer_mandatory_data)
 
 
 def test_customer_create_rejects_phone_exceeding_max_length(
     customer_mandatory_data: dict[str, str],
-):
+) -> None:
     """Verify phone numbers exceeding the maximum length are rejected."""
 
     phone_number = "+1 650-253-0000 ext. 12345678901234567890"
@@ -113,7 +111,7 @@ def test_customer_response_with_valid_data(
     customer_mandatory_data: dict[str, str],
     phone_value: str | None,
     expected_phone: str | None,
-):
+) -> None:
     """Verify CustomerResponse accepts valid customer data, including optional phone numbers."""
 
     created_customer = Customer(
@@ -142,7 +140,7 @@ def test_customer_response_with_valid_data(
         assert actual_phone == expected_phone
 
 
-def test_customer_response_without_id(customer_mandatory_data: dict[str, str]):
+def test_customer_response_without_id(customer_mandatory_data: dict[str, str]) -> None:
     """Verify CustomerResponse rejects a customer without an ID."""
 
     created_customer = Customer(

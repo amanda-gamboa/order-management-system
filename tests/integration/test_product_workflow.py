@@ -28,7 +28,7 @@ INVALID_DATA_IDS = [
 
 def test_create_product_with_valid_data(
     client: TestClient, valid_product: ProductCreate
-):
+) -> None:
     """Verify successful product creation."""
 
     payload = valid_product.model_dump(mode="json")
@@ -66,7 +66,7 @@ def test_create_product_rejects_invalid_data(
     valid_product: ProductCreate,
     field: str,
     value: str | int | None,
-):
+) -> None:
     """Verify rejection of invalid product data."""
 
     payload = valid_product.model_dump(mode="json")
@@ -82,7 +82,7 @@ def test_create_product_rejects_invalid_data(
 
 def test_create_products_with_valid_data(
     client: TestClient, valid_products: list[ProductCreate]
-):
+) -> None:
     """Verify successful creation of multiple products."""
 
     payload = [product.model_dump(mode="json") for product in valid_products]
@@ -131,7 +131,7 @@ def test_create_products_rejects_invalid_data(
     valid_products: list[ProductCreate],
     field: str,
     value: str | int | None,
-):
+) -> None:
     """Verify rejection of invalid product data."""
 
     payload = [product.model_dump(mode="json") for product in valid_products]
@@ -142,7 +142,7 @@ def test_create_products_rejects_invalid_data(
     assert response.status_code == 422
 
 
-def test_create_products_rejects_empty_list(client: TestClient):
+def test_create_products_rejects_empty_list(client: TestClient) -> None:
     """Verify bulk product creation rejects an empty list."""
 
     response = client.post("/products/bulk", json=[])

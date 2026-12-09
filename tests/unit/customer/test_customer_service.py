@@ -15,7 +15,7 @@ def test_create_customer_with_valid_schema(
     session: Mock,
     mock_add_customers: Mock,
     valid_customer: CustomerCreate,
-):
+) -> None:
     """Verify successful customer creation with valid input data."""
 
     created_customer = create_customer(session, valid_customer)
@@ -52,7 +52,7 @@ def test_create_customers_with_valid_schemas(
     session: Mock,
     mock_add_customers: Mock,
     valid_customers: list[CustomerCreate],
-):
+) -> None:
     """Verify successful bulk customer creation with valid input data."""
 
     created_customers = create_customers(session, valid_customers)
@@ -82,7 +82,7 @@ def test_create_customers_with_valid_schemas(
         assert created_customer.is_active == valid_customer.is_active
 
 
-def test_create_customers_with_empty_list(session: Mock):
+def test_create_customers_with_empty_list(session: Mock) -> None:
     """Verify that an empty customer list raises ValueError."""
 
     with pytest.raises(ValueError, match="Customer list is empty"):
