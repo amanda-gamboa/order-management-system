@@ -454,20 +454,23 @@ Empty bulk creation requests are rejected.
 
 The project includes automated unit and integration tests using pytest.
 
-The test suite currently covers customer and product schema validation, service logic, and API integration, including:
+The test suite covers customer, product, and order schema validation, service logic, and API integration, including:
 
 - Successful customer creation.
 - Successful bulk customer creation.
 - Successful product creation.
 - Successful bulk product creation.
-- Request data validation for customers and products.
+- Successful individual order creation.
+- Successful bulk order creation.
+- Request data validation for customers, products, and orders.
 - Product type normalization and validation.
 - Product price validation.
+- Order total calculation and historical unit price preservation.
+- Customer and product existence and active status validation during individual and bulk order creation.
 - Duplicate email handling.
+- Duplicate product detection within orders.
 - Empty bulk creation requests.
 - Database persistence and data integrity.
-
-Unit and integration tests for order creation have not yet been implemented.
 
 Integration tests use a dedicated test database to verify database operations without affecting the application database.
 
@@ -525,15 +528,14 @@ The project is under active development.
 - Bulk order creation endpoint.
 - Order and product validation, including duplicate product detection.
 - Order total calculation and historical unit price preservation.
+- Unit and integration tests for customer, product, and order creation operations.
 - Dockerfile and Docker Compose configuration.
 - MySQL container with persistent data storage.
 - Dedicated testing database initialization.
 - Dockerized test execution.
-- Unit and integration tests for customer and product creation operations.
 
 ### Planned
 
-- Unit and integration tests for order creation.
 - Payment confirmation and order status management.
 - Customer retrieval and update operations.
 - Product retrieval and update operations.

@@ -85,7 +85,7 @@ def test_create_customer_rejects_duplicate_email(
     client: TestClient,
     valid_customer: CustomerCreate,
 ) -> None:
-    """Verify customer creation with an existing email."""
+    """Verify rejection of an existing email."""
 
     existing_customer = Customer(**valid_customer.model_dump())
 
@@ -179,7 +179,7 @@ def test_create_customers_rejects_duplicate_email(
     valid_customer: CustomerCreate,
     valid_customers: list[CustomerCreate],
 ) -> None:
-    """Verify bulk customer creation with an existing email."""
+    """Verify rejection of an existing email."""
 
     existing_customer = Customer(**valid_customer.model_dump())
 
@@ -203,7 +203,7 @@ def test_create_customers_rejects_duplicate_email(
 
 
 def test_create_customers_rejects_empty_list(client: TestClient) -> None:
-    """Verify bulk customer creation rejects an empty list."""
+    """Verify rejection of an empty customer list."""
 
     response = client.post("/customers/bulk", json=[])
 

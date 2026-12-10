@@ -143,7 +143,7 @@ def test_create_products_rejects_invalid_data(
 
 
 def test_create_products_rejects_empty_list(client: TestClient) -> None:
-    """Verify bulk product creation rejects an empty list."""
+    """Verify rejection of an empty product list."""
 
     response = client.post("/products/bulk", json=[])
 
