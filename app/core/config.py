@@ -39,3 +39,7 @@ except ValueError as exc:
 
 if not 1 <= DB_PORT <= 65535:
     raise ValueError("DB_PORT must be between 1 and 65535")
+
+# Stripe credentials are optional to allow the API to run without payment integration.
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
+STRIPE_PUBLISHABLE_KEY = os.getenv("STRIPE_PUBLISHABLE_KEY", "").strip()
