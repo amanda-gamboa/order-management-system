@@ -6,21 +6,16 @@ from sqlalchemy.orm import Session
 from app.models.customer import Customer
 
 
-def add_customers(session: Session, customers: list[Customer]) -> list[Customer]:
+def add_customers(session: Session, customers: list[Customer]) -> None:
     """Add customers to the SQLAlchemy session and flush changes to the database.
 
     Args:
         session: SQLAlchemy session to which the customers are added.
         customers: List of customer instances to add.
-
-    Returns:
-        The list of customers added to the session.
     """
 
     session.add_all(customers)
     session.flush()
-
-    return customers
 
 
 def get_customers_by_id(session: Session, customer_ids: list[int]) -> list[Customer]:

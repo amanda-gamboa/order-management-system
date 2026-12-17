@@ -24,7 +24,7 @@ def create_product(session: Session, product: ProductCreate) -> Product:
     created_product = Product(**product.model_dump())
 
     # The product is wrapped in a list to meet the repository's input requirements.
-    created_product = add_products(session, [created_product])[0]
+    add_products(session, [created_product])
 
     return created_product
 
@@ -50,6 +50,6 @@ def create_products(session: Session, products: list[ProductCreate]) -> list[Pro
         raise ValueError("Product list is empty")
 
     created_products = [Product(**product.model_dump()) for product in products]
-    created_products = add_products(session, created_products)
+    add_products(session, created_products)
 
     return created_products

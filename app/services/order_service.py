@@ -55,7 +55,7 @@ def create_order(session: Session, order: OrderCreate) -> Order:
         )
 
     # Customer validation
-    # The customer's id is wrapped in a list to meet the repository's input requirements.
+    # The customer's ID is wrapped in a list to meet the repository's input requirements.
     db_customer_list = get_customers_by_id(session, [customer_id])
     if not db_customer_list:
         raise CustomerNotFoundError("The customer does not exist.")
@@ -105,7 +105,7 @@ def create_order(session: Session, order: OrderCreate) -> Order:
     )
 
     # The created order is wrapped in a list to meet the repository's input requirements.
-    created_order = add_orders(session, [created_order])[0]
+    add_orders(session, [created_order])
 
     return created_order
 
@@ -267,6 +267,6 @@ def create_orders(session: Session, orders: list[OrderCreate]) -> list[Order]:
         )
         created_orders.append(created_order)
 
-    created_orders = add_orders(session, created_orders)
+    add_orders(session, created_orders)
 
     return created_orders

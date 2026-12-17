@@ -24,7 +24,7 @@ def create_customer(session: Session, customer: CustomerCreate) -> Customer:
     created_customer = Customer(**customer.model_dump())
 
     # The customer is wrapped in a list to meet the repository's input requirements.
-    created_customer = add_customers(session, [created_customer])[0]
+    add_customers(session, [created_customer])
 
     return created_customer
 
@@ -52,6 +52,6 @@ def create_customers(
         raise ValueError("Customer list is empty")
 
     created_customers = [Customer(**customer.model_dump()) for customer in customers]
-    created_customers = add_customers(session, created_customers)
+    add_customers(session, created_customers)
 
     return created_customers

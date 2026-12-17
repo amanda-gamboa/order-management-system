@@ -6,21 +6,16 @@ from sqlalchemy.orm import Session
 from app.models.product import Product
 
 
-def add_products(session: Session, products: list[Product]) -> list[Product]:
+def add_products(session: Session, products: list[Product]) -> None:
     """Add products to the SQLAlchemy session and flush changes to the database.
 
     Args:
         session: SQLAlchemy session to which the products are added.
         products: List of product instances to add.
-
-    Returns:
-        The list of products added to the session.
     """
 
     session.add_all(products)
     session.flush()
-
-    return products
 
 
 def get_products_by_id(session: Session, product_ids: list[int]) -> list[Product]:

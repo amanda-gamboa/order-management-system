@@ -28,7 +28,7 @@ def mock_add_customers() -> Generator[Mock, None, None]:
 
     with patch(
         "app.services.customer_service.add_customers",
-        side_effect=lambda session, customers: customers,
+        side_effect=lambda session, customers: None,
     ) as mock_add_customers:
         yield mock_add_customers
 
@@ -62,7 +62,7 @@ def mock_add_products() -> Generator[Mock, None, None]:
 
     with patch(
         "app.services.product_service.add_products",
-        side_effect=lambda session, products: products,
+        side_effect=lambda session, products: None,
     ) as mock_add_products:
         yield mock_add_products
 
@@ -96,6 +96,6 @@ def mock_add_orders() -> Generator[Mock, None, None]:
 
     with patch(
         "app.services.order_service.add_orders",
-        side_effect=lambda session, orders: orders,
+        side_effect=lambda session, orders: None,
     ) as mock_add_orders:
         yield mock_add_orders
