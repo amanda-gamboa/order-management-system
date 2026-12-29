@@ -30,10 +30,10 @@ DB_PASSWORD = get_required_env("DB_PASSWORD")
 DB_HOST = get_required_env("DB_HOST").strip()
 DB_NAME = get_required_env("DB_NAME").strip()
 
-_db_port = os.getenv("DB_PORT", "3306").strip()
+db_port_value = os.getenv("DB_PORT", "3306").strip()
 
 try:
-    DB_PORT = int(_db_port)
+    DB_PORT = int(db_port_value)
 except ValueError as exc:
     raise ValueError("DB_PORT must be a valid integer") from exc
 
@@ -42,4 +42,12 @@ if not 1 <= DB_PORT <= 65535:
 
 # Stripe credentials are optional to allow the API to run without payment integration.
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
-STRIPE_PUBLISHABLE_KEY = os.getenv("STRIPE_PUBLISHABLE_KEY", "").strip()
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()
+
+# Payment configuration
+PAYMENT_CURRENCY = get_required_env("PAYMENT_CURRENCY").strip().lower()
+APP_BASE_URL = get_required_env("APP_BASE_URL").strip().rstrip("/")
+
+PAYMENT_RETURN_URL = (
+    f"{APP_BASE_URL}/payments/return?checkout_session_id={{CHECKOUT_SESSION_ID}}"
+)
