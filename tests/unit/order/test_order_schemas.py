@@ -137,7 +137,6 @@ def test_order_response_with_valid_data(
         created_at=datetime.now(),
         total=Decimal("99.98"),
         status=OrderStatus.PENDING,
-        paid_at=None,
     )
 
     order_response = OrderResponse.model_validate(created_order)
@@ -148,7 +147,6 @@ def test_order_response_with_valid_data(
     assert order_response.created_at == created_order.created_at
     assert order_response.total == created_order.total
     assert order_response.status == created_order.status
-    assert order_response.paid_at is None
 
     assert len(order_response.order_products) == 1
 
@@ -175,7 +173,6 @@ def test_order_response_without_id(
         created_at=datetime.now(),
         total=Decimal("99.98"),
         status=OrderStatus.PENDING,
-        paid_at=None,
     )
 
     with pytest.raises(ValidationError):

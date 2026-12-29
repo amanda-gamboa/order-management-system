@@ -24,7 +24,7 @@ class OrderStatus(StrEnum):
 class Order(Base):
     """Represent an order placed by a customer.
 
-    Stores the order's total, status, creation date, and payment date.
+    Stores the order's total, status, and creation date.
     """
 
     __tablename__ = "orders"
@@ -59,10 +59,8 @@ class Order(Base):
         default=OrderStatus.PENDING,
         server_default=OrderStatus.PENDING.value,
     )
-    paid_at: Mapped[datetime | None] = mapped_column(
-        DateTime,
-        nullable=True,
-    )
-
     customer: Mapped["Customer"] = relationship(back_populates="orders")
     order_products: Mapped[list["OrderProduct"]] = relationship(back_populates="order")
+    payments: Mapped[list["Payment"]] = relationship(
+        back_populates="order",
+    )
