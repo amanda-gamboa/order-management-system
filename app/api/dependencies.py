@@ -3,10 +3,13 @@
 from collections.abc import Generator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.config import STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 from app.core.database import SessionLocal
+from app.payments.gateway import PaymentGateway
+from app.payments.stripe_gateway import StripeGateway
 
 
 def get_session() -> Generator[Session, None, None]:
@@ -23,4 +26,35 @@ def get_session() -> Generator[Session, None, None]:
         yield session
 
 
-SessionDep = Annotated[Session, Depends(get_session, scope="function")]
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def get_stripe_payment_gateway() -> PaymentGateway:
+    """Provide a Stripe payment gateway."""
+
+    return StripeGateway()
+
+
+StripePaymentGatewayDep = Annotated[
+    PaymentGateway,
+    Depends(get_stripe_payment_gateway),
+]
+
+
+async def get_stripe_webhook_payload(request: Request) -> bytes:
+    """Provide the raw Stripe webhook payload."""
+
+    return await request.body()
+
+
+StripeWebhookPayloadDep = Annotated[bytes, Depends(get_stripe_webhook_payload)]
+
+
+def verify_stripe_credentials() -> None:
+    """Verify that all required Stripe credentials are configured."""
+
+    if not STRIPE_SECRET_KEY or not STRIPE_WEBHOOK_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Stripe payment integration credentials are not configured.",
+        )
