@@ -2,9 +2,8 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from app.models.order import OrderStatus
 
@@ -55,7 +54,7 @@ class OrderResponse(BaseModel):
     """Define order data returned to the client.
 
     Includes database-generated fields, order product details, the calculated
-    total, current status, and payment confirmation timestamp.
+    total, and current status.
 
     The model supports validation from object attributes, allowing
     Pydantic to construct the response directly from SQLAlchemy models.
@@ -67,6 +66,5 @@ class OrderResponse(BaseModel):
     created_at: datetime
     total: Decimal
     status: OrderStatus
-    paid_at: datetime | None
 
     model_config = {"from_attributes": True}

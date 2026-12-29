@@ -23,3 +23,15 @@ class ProductInactiveError(ApplicationError):
 
 class DuplicateOrderProductError(ApplicationError):
     """Raised when an order contains the same product more than once."""
+
+
+class OrderNotFoundError(ApplicationError):
+    """Raised when an order cannot be found in the database."""
+
+
+class OrderNotPayableError(ApplicationError):
+    """Raised when an order cannot be paid in its current state."""
+
+
+class InvalidPaymentAmountError(ApplicationError):
+    """Raised when an order has an invalid payment amount."""
