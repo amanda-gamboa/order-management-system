@@ -1,6 +1,6 @@
 # Order Management System
 
-A backend order management API built with Python, FastAPI, Pydantic, SQLAlchemy, and MySQL. The project is designed to manage online orders for digital products, including customer management, product catalog, and order processing.
+A backend order management API built with Python, FastAPI, Pydantic, SQLAlchemy, and MySQL. The project is designed to manage online orders for digital products, including customer management, product catalog, order processing, and Stripe payment integration.
 
 The application focuses on relational database integrity and a layered architecture. Its scope does not include physical inventory management, warehouse stock tracking, or shipping operations.
 
@@ -13,6 +13,8 @@ SQLAlchemy ORM models define the database structure, while relational constraint
 Alembic manages database schema changes through version-controlled migrations.
 
 Application-specific exceptions handle business rule violations and are translated into appropriate HTTP responses by a centralized exception handler.
+
+Payment processing is handled through a payment gateway abstraction integrated with Stripe Checkout and idempotent webhook processing.
 
 The API is currently under development.
 
@@ -27,6 +29,7 @@ The API is currently under development.
 - **pytest** — Unit and integration testing.
 - **Docker** — Application containerization and multi-container development environment using Docker Compose.
 - **Git and GitHub** — Version control and source code management.
+- **Stripe** — Payment processing and webhook signature verification.
 
 ## Architecture
 
@@ -40,6 +43,7 @@ The application follows a layered architecture that separates responsibilities a
 │   │   └── dependencies.py
 │   ├── core/
 │   ├── models/
+│   ├── payments/
 │   ├── repositories/
 │   ├── schemas/
 │   ├── services/
@@ -60,9 +64,10 @@ The application follows a layered architecture that separates responsibilities a
 ### Component Responsibilities
 
 - **API Endpoints:** Define HTTP routes and handle incoming requests.
-- **Dependencies:** Provide shared dependencies, including database sessions.
+- **Dependencies:** Provide shared dependencies, including database sessions, payment gateway instances, raw webhook payloads, and Stripe credential validation.
 - **Core:** Contains application configuration, database connection setup, and application-specific exceptions.
 - **Models:** Define the database structure using SQLAlchemy ORM models.
+- **Payments:** Define the payment gateway interface (`Protocol`) and its Stripe Checkout implementation.
 - **Repositories:** Handle database access and persistence operations.
 - **Schemas:** Validate request data and define response structures using Pydantic.
 - **Services:** Coordinate business logic and data access.
@@ -87,6 +92,9 @@ These exceptions share a common `ApplicationError` base class and cover the foll
 - **ProductNotFoundError:** Raised when one or more products do not exist.
 - **ProductInactiveError:** Raised when one or more products exist but are inactive.
 - **DuplicateOrderProductError:** Raised when the same product appears more than once within an order.
+- **OrderNotFoundError:** Raised when an order cannot be found in the database.
+- **OrderNotPayableError:** Raised when an order cannot be paid in its current state.
+- **InvalidPaymentAmountError:** Raised when an order has an invalid payment amount.
 
 A centralized exception handler in the main application translates these exceptions into HTTP responses:
 
@@ -97,10 +105,13 @@ A centralized exception handler in the main application translates these excepti
 | `CustomerInactiveError` | `409 Conflict` |
 | `ProductInactiveError` | `409 Conflict` |
 | `DuplicateOrderProductError` | `422 Unprocessable Content` |
+| `OrderNotFoundError` | `404 Not Found` |
+| `OrderNotPayableError` | `409 Conflict` |
+| `InvalidPaymentAmountError` | `422 Unprocessable Content` |
 
 ## Database Design
 
-The database uses a relational model consisting of four main entities.
+The database uses a relational model consisting of five main entities.
 
 ### Customer
 
@@ -141,7 +152,6 @@ The model includes:
 - Creation timestamp.
 - Total price.
 - Order status.
-- Payment timestamp.
 
 Each order references a customer through a foreign key.
 
@@ -150,8 +160,6 @@ Orders have three possible statuses:
 - **Pending:** Initial status assigned when an order is created.
 - **Paid:** Indicates that the order has been paid.
 - **Cancelled:** Indicates that the order has been cancelled.
-
-The payment timestamp is nullable and is reserved for recording when an order is paid.
 
 A database constraint prevents negative order totals.
 
@@ -171,6 +179,30 @@ The combination of order and product identifiers forms a composite primary key, 
 The unit price is stored independently of the current product price, preserving the price at the time the order was created.
 
 Database constraints prevent invalid quantities and negative unit prices.
+
+### Payment
+
+Represents a payment attempt associated with an order.
+
+The model includes:
+
+- Unique identifier.
+- Order reference.
+- Payment provider name (e.g., `stripe`).
+- External provider reference (e.g., Stripe Checkout Session ID).
+- Webhook event identifier that triggered the final status update.
+- Payment status (`pending`, `paid`, or `expired`).
+- Creation, payment confirmation, and expiration timestamps.
+
+Each payment references an order through a foreign key.
+
+Payments have three possible statuses:
+
+- **Pending:** Initial status assigned when a payment attempt is created.
+- **Paid:** Indicates that the payment has been confirmed.
+- **Expired:** Indicates that the checkout session expired without completion.
+
+Unique constraints on `(provider, provider_reference)` and `(provider, status_update_event_id)` prevent duplicate checkout sessions and ensure webhook idempotency. Database check constraints enforce valid status values and timestamp/event consistency across statuses.
 
 ### Data Integrity
 
@@ -245,7 +277,7 @@ Create the application database in MySQL.
 CREATE DATABASE order_management_db;
 ```
 
-Create a `.env` file in the repository root using `.env.example` as a reference. Adjust the database connection values according to your local MySQL configuration.
+Create a `.env` file in the repository root using `.env.example` as a reference. Adjust the database connection values according to your local MySQL configuration, and set `PAYMENT_CURRENCY`, `APP_BASE_URL`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET` if testing Stripe payments (Stripe credentials are optional if running the API without payment endpoints enabled).
 
 #### 5. Apply Database Migrations
 
@@ -287,6 +319,8 @@ Update the values in `.env` according to your environment.
 
 The `.env` file contains local configuration and must not be committed to version control.
 
+Stripe credentials (`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`) are optional to allow starting the API without payment integration; if omitted, payment endpoints return `503 Service Unavailable`.
+
 #### 2. Build and Start the Containers
 
 ```bash
@@ -325,7 +359,7 @@ MySQL initialization scripts are executed only when the database data directory 
 
 ## API Endpoints
 
-The API currently supports both individual and bulk customer, product, and order creation.
+The API currently supports individual and bulk customer, product, and order creation, as well as Stripe Checkout payment initiation and webhook processing.
 
 ### Customers
 
@@ -450,6 +484,66 @@ Empty bulk creation requests are rejected.
 | `409 Conflict` | One or more customers or products are inactive. |
 | `422 Unprocessable Content` | Duplicate products within one or more orders. |
 
+### Payments
+
+#### Create a Payment
+
+Initiates a payment for an existing pending order and returns a Stripe Checkout URL.
+
+- **Method:** `POST`
+- **Endpoint:** `/payments/`
+- **Request Schema:** `PaymentCreate`
+- **Success Status:** `201 Created`
+- **Response Schema:** `PaymentResponse`
+
+Before initiating checkout, the service layer locks the order row and validates that:
+
+- The order exists.
+- The order is in `pending` status.
+- The order total is greater than zero.
+
+It persists a new `pending` payment record, creates a Stripe Checkout Session, stores the provider session reference, and returns the payment details along with the checkout redirect URL.
+
+**Error Responses:**
+
+| HTTP Status | Description |
+|---|---|
+| `404 Not Found` | Order does not exist. |
+| `409 Conflict` | Order is not pending. |
+| `422 Unprocessable Content` | Order total is not greater than zero. |
+| `503 Service Unavailable` | Stripe payment integration is not configured. |
+
+#### Payment Return
+
+Handles customer redirection after completing Stripe Checkout (`include_in_schema=False`).
+
+- **Method:** `GET`
+- **Endpoint:** `/payments/return`
+- **Query Parameters:** `checkout_session_id`
+- **Success Status:** `200 OK`
+
+Returns a confirmation message alongside the returned `checkout_session_id`.
+
+#### Stripe Webhook
+
+Receives and processes asynchronous Stripe webhook events (`include_in_schema=False`).
+
+- **Method:** `POST`
+- **Endpoint:** `/payments/webhook`
+- **Success Status:** `200 OK`
+
+Verifies the `stripe-signature` header against `STRIPE_WEBHOOK_SECRET` and processes supported events idempotently using the Stripe event identifier:
+
+- `checkout.session.completed`: Marks both the payment and its associated order as `paid` and records the payment confirmation timestamp.
+- `checkout.session.expired`: Marks the payment as `expired` and records the expiration timestamp.
+
+**Error Responses:**
+
+| HTTP Status | Description |
+|---|---|
+| `400 Bad Request` | Missing or invalid Stripe webhook payload or signature. |
+| `503 Service Unavailable` | Stripe payment integration is not configured. |
+
 ## Testing
 
 The project includes automated unit and integration tests using pytest.
@@ -533,10 +627,14 @@ The project is under active development.
 - MySQL container with persistent data storage.
 - Dedicated testing database initialization.
 - Dockerized test execution.
+- Payment model, database constraints, and Alembic migration.
+- Payment gateway abstraction and Stripe Checkout integration.
+- Payment initiation endpoint, return route, and idempotent webhook handler.
+- Domain exceptions and HTTP error mapping for payment operations.
 
 ### Planned
 
-- Payment confirmation and order status management.
+- Order cancellation and refund operations.
 - Customer retrieval and update operations.
 - Product retrieval and update operations.
 - Order retrieval and update operations.
